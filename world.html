@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My planet</title><meta name="description" content="Drive a small van around a small planet and see my work.">
+<meta name="theme-color" content="#9adad7"><link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>.sky.night{opacity:0}</style>
+<link rel="canonical" href="https://krishna-prajoth.vercel.app/world.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Krishna Prajoth"><meta property="og:title" content="Krishna Prajoth's planet"><meta property="og:description" content="Drive a small van around a small planet and see my work."><meta property="og:url" content="https://krishna-prajoth.vercel.app/world.html">
+<meta property="og:image" content="https://krishna-prajoth.vercel.app/share-world.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A small van driving past a house on a small green planet"><meta name="twitter:card" content="summary_large_image">
+</head>
+<body class="world">
+<div class="sky day"></div><div class="sky night"></div>
+<canvas id="world" aria-label="A small planet with a van driving around it"></canvas>
+<header class="bar"><a class="mark" href="/" data-name></a>
+  <nav><span class="sparks" title="Sparks collected"><i></i><b id="count">0</b>/12</span>
+  <button class="icon" id="sound" aria-pressed="false">Sound off</button><button class="icon" id="light">Night</button></nav></header>
+<section class="caption" aria-live="polite"><h1 id="cap"></h1><p id="sub"></p><div id="act"></div></section>
+<p class="hint" id="hint"></p>
+<footer class="route"><button id="prev" aria-label="Previous stop">←</button><ol id="stops"></ol><button id="next" aria-label="Next stop">→</button></footer>
+<dialog id="panel"><button class="close" aria-label="Close project">Close</button><div id="detail"></div></dialog>
+<script type="module" src="/src/world.js"></script>
+</body></html>
