@@ -17,20 +17,20 @@ export const me = {
 export const projects = [
   {
     id: 'arcade', title: 'Oven to Home', year: '',
-    summary: "An online cake shop. Pick a cake, add a message, choose a delivery time, then track your order.",
-    detail: "I built the shop pages and the server behind them, with accounts, a cart, checkout and order tracking. It's a demo, so no real cakes are delivered.",
+    summary: "Cake, sorted. Pick one, add a message and track it all the way home.",
+    detail: "I built this online cake shop front to back: the pages, the server, accounts, cart, checkout, delivery times and order tracking. It's a demo, so sadly, no real cakes.",
     stack: ['React', 'Node.js', 'Express', 'MongoDB'], url: 'https://oven-to-home.vercel.app',
   },
   {
     id: 'rocket', title: 'FindIt', year: '',
-    summary: 'A lost and found site for my campus. Report something you lost or found, and search the reports.',
-    detail: 'When you spot your item, you send a private claim to get it back. The reports in this demo are made up.',
+    summary: 'Lost something on campus? Post it, search for it, get it back.',
+    detail: 'A lost and found site for my campus. Spotted your item? Send a private claim. The reports in this demo are made up.',
     stack: ['Next.js', 'TypeScript', 'MySQL', 'MongoDB'], url: 'https://findit-lost-found-demo.vercel.app',
   },
   {
     id: 'observatory', title: 'SyncAI', year: '',
-    summary: 'A calendar with an AI assistant. Tell it what you need in plain words.',
-    detail: 'It checks your day and asks before it adds anything. You can also connect your Google Calendar.',
+    summary: 'A calendar you can chat with. Tell it your plans in plain words.',
+    detail: 'The AI assistant checks your day and always asks before it adds anything. Your Google Calendar can join in too.',
     stack: ['React', 'Node.js', 'Express', 'Python', 'LangGraph', 'MongoDB'], url: 'https://syncai-scheduler.vercel.app',
   },
 ];
@@ -38,12 +38,12 @@ export const projects = [
 // The eight stops around the planet, in driving order.
 // `id` picks the 3D landmark; `text` is what appears in the sky.
 export const stops = [
-  { id: 'home', label: 'Home', text: `Hi, I'm ${me.name}. Welcome to my planet.` },
-  { id: 'school', label: 'School', text: 'I study Computer Science and Engineering at PES University, 2024–2028.' },
-  { id: 'workshop', label: 'Workshop', text: "Right now I'm learning DSA in Java, backend development and Generative AI." },
+  { id: 'home', label: 'Home', text: `Hi, I'm ${me.name}. This planet is my portfolio.` },
+  { id: 'school', label: 'School', text: 'Studying Computer Science and Engineering at PES University, 2024–2028. Curious since day one.' },
+  { id: 'workshop', label: 'Workshop', text: "Work in progress: me. Now learning DSA in Java, backend development and Generative AI." },
   { id: 'arcade', label: 'Project 1', project: 0 },
   { id: 'rocket', label: 'Project 2', project: 1 },
   { id: 'observatory', label: 'Project 3', project: 2 },
   { id: 'camp', label: 'Off the clock', text: "My other keyboard is a badminton racket. When I'm not playing, I'm dancing or working out." },
-  { id: 'mailbox', label: 'Contact', text: 'You made it all the way round. Say hello?', contact: true },
+  { id: 'mailbox', label: 'Contact', text: "You've seen my world. Now tell me about yours.", contact: true },
 ];

@@ -113,15 +113,15 @@ function caption(i) {
   if (i < 0 || i === shown) return; shown = i;
   const s = stops[i], p = projects[s.project]; history.replaceState(null, '', `#${s.id}`);
   $('#cap').textContent = p ? p.title : s.text; $('#sub').textContent = p ? p.summary : '';
-  $('#act').replaceChildren(...(p ? [el('div', { className: 'row' }, el('button', { className: 'btn', onclick: () => openProject(p) }, 'Open project'))]
+  $('#act').replaceChildren(...(p ? [el('div', { className: 'row' }, el('button', { className: 'btn', onclick: () => openProject(p) }, 'Take a look'))]
     : s.contact ? [el('div', { className: 'row' }, me.email ? link(me.email, `mailto:${me.email}`, 'btn') : null, ...me.links.map((l, k) => branded(link(l.label, l.url, me.email || k ? '' : 'btn'), l.label)))] : []));
 }
 function openProject(p) {
-  $('#detail').replaceChildren(el('h2', {}, p.title), el('p', {}, el('strong', {}, [p.year, ...p.stack].filter(Boolean).join(', '))), el('p', {}, p.summary), el('p', {}, p.detail), el('div', { className: 'row' }, link('View the project', p.url, 'btn')));
+  $('#detail').replaceChildren(el('h2', {}, p.title), el('p', {}, el('strong', {}, [p.year, ...p.stack].filter(Boolean).join(', '))), el('p', {}, p.summary), el('p', {}, p.detail), el('div', { className: 'row' }, link('See it live', p.url, 'btn')));
   panel.showModal(); keys.clear(); vel = 0;
 }
 $('.close').onclick = () => panel.close(); panel.onclick = (e) => { if (e.target === panel) panel.close(); };
-$('#hint').textContent = touch ? 'Swipe to drive. Tap the van to jump, tap anything else to see what it does.' : 'Scroll, drag or use the arrow keys to drive. Space jumps. Click things.';
+$('#hint').textContent = touch ? 'Swipe to drive. Tap the van to jump. Then tap everything else.' : 'Scroll, drag or use the arrow keys to drive. Space to jump. Click everything.';
 if (flat) useStills(true);
 
 /* ---------- loop ---------- */
