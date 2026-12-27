@@ -44,6 +44,6 @@ export const stops = [
   { id: 'arcade', label: 'Project 1', project: 0 },
   { id: 'rocket', label: 'Project 2', project: 1 },
   { id: 'observatory', label: 'Project 3', project: 2 },
-  { id: 'camp', label: 'Off the clock', text: 'Away from the screen, I am usually dancing, playing badminton or working out. I also love cultural events, exploring new technology and building creative projects.' },
+  { id: 'camp', label: 'Off the clock', text: "My other keyboard is a badminton racket. When I'm not playing, I'm dancing or working out." },
   { id: 'mailbox', label: 'Contact', text: 'You made it all the way round. Say hello?', contact: true },
 ];
