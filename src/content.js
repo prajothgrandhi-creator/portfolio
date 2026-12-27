@@ -8,7 +8,7 @@ export const me = {
   about: "I'm studying Computer Science and Engineering at PES University. I enjoy frontend and backend development, data structures and algorithms, and exploring emerging AI. I'm constantly learning and building projects.",
   email: '', // add a public email here and its button appears at the mailbox
   links: [
-    { label: 'LinkedIn', url: 'https://www.linkedin.com/in/prajoth-grandhi-1967b2380/' },
+    { label: 'LinkedIn', url: 'https://www.linkedin.com/in/krishna-prajoth/' },
     { label: 'GitHub', url: 'https://github.com/prajothgrandhi-creator' },
   ],
   skills: ['Frontend development', 'Backend development', 'Data structures and algorithms in Java', 'Generative AI'],
