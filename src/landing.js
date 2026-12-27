@@ -83,12 +83,12 @@ const dust = (() => { const d = new Uint8Array(256 * 256 * 4); let r = 7; for (l
 const U = { one: { value: one }, two: { value: two }, oneM: { value: oneM }, twoM: { value: twoM }, prog: { value: 0 }, time: { value: 0 }, born: { value: reduced ? 1 : 0 }, asp: { value: 1 }, px: { value: 1 },
   focus: { value: new THREE.Vector2() }, anchor: { value: new THREE.Vector2() }, span: { value: 600 }, mouse: { value: new THREE.Vector2() }, lamp: { value: new THREE.Vector3(0, 0, 0) }, dark: { value: 1 }, name: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, rows: { value: new THREE.Vector4(-9, -9, -9, 0) }, ecl: { value: new THREE.Vector4(0, 0, 0.2, 0) }, arc: { value: new THREE.Vector3() }, arch: { value: new THREE.Vector3(0.8, -0.7, 1) }, lit: { value: 0 }, rise: { value: 0 }, moon: { value: null }, dust: { value: dust },
   // colours: a is the look we are leaving, b the one we are in; the change spreads from the button (seed) as sweep grows
-  a1: { value: new THREE.Vector3() }, a2: { value: new THREE.Vector3() }, b1: { value: new THREE.Vector3() }, b2: { value: new THREE.Vector3() }, fa1: { value: new THREE.Vector3() }, fa2: { value: new THREE.Vector3() }, fb1: { value: new THREE.Vector3() }, fb2: { value: new THREE.Vector3() }, ha: { value: new THREE.Vector3() }, hb: { value: new THREE.Vector3() }, seed: { value: new THREE.Vector2() }, sweep: { value: 99 } };
-const wear = (side, name) => { const T = THEMES[name]; U[side + '1'].value.set(...T.cool); U[side + '2'].value.set(...T.hot); U['f' + side + '1'].value.set(...T.f1); U['f' + side + '2'].value.set(...T.f2); U['h' + side].value.set(T.on, T.fog, T.stars); }; wear('a', theme()); wear('b', theme()); let worn = theme();
-onTheme((name, x, y) => { wear('a', worn); wear('b', name); worn = name; U.seed.value.set((x / innerWidth - 0.5) * U.asp.value, y / innerHeight - 0.5); U.sweep.value = reduced ? 99 : 0; balls?.setTheme(THEMES[name]); door?.setTheme(THEMES[name]); });
+  a1: { value: new THREE.Vector3() }, a2: { value: new THREE.Vector3() }, b1: { value: new THREE.Vector3() }, b2: { value: new THREE.Vector3() }, fa1: { value: new THREE.Vector3() }, fa2: { value: new THREE.Vector3() }, fb1: { value: new THREE.Vector3() }, fb2: { value: new THREE.Vector3() }, ha: { value: new THREE.Vector3() }, hb: { value: new THREE.Vector3() }, seed: { value: new THREE.Vector2() }, sweep: { value: 99 }, pap: { value: new THREE.Vector2() }, melt: { value: 0 } }; // pap: is each look a light page?
+const wear = (side, name) => { const T = THEMES[name]; U[side + '1'].value.set(...T.cool); U[side + '2'].value.set(...T.hot); U['f' + side + '1'].value.set(...T.f1); U['f' + side + '2'].value.set(...T.f2); U['h' + side].value.set(T.on, T.fog, T.stars); U.pap.value[side === 'a' ? 'x' : 'y'] = T.paper ?? 0; }; wear('a', theme()); wear('b', theme()); let worn = theme();
+onTheme((name, x, y) => { wear('a', worn); wear('b', name); worn = name; U.seed.value.set((x / innerWidth - 0.5) * U.asp.value, y / innerHeight - 0.5); U.sweep.value = reduced ? 99 : 0; balls?.setTheme(THEMES[name]); door?.setTheme(THEMES[name]); ink(); frame(false); tone(); });
 /* Shared by the picture and the sparks, so sparks leave exactly where the picture burns. */
 const COMMON = `
-  uniform float prog,time,born,asp,span,px,dark; uniform vec2 focus,anchor,mouse; uniform vec3 lamp,arc,a1,a2,b1,b2,ha,hb; uniform vec4 ecl; uniform vec2 seed; uniform float sweep;
+  uniform float prog,time,born,asp,span,px,dark; uniform vec2 focus,anchor,mouse; uniform vec3 lamp,arc,a1,a2,b1,b2,ha,hb; uniform vec4 ecl; uniform vec2 seed,pap; uniform float sweep;
   const vec4 ONE=vec4(221.,41.,530.,662.), TWO=vec4(0.,0.,960.,1280.); // where each photo sits
   // orange light becomes the light of the chosen look; greys and whites stay as they are
   vec3 hue(vec3 c,vec3 h1,vec3 h2){ float A=c.r-c.b; if(A<=0.) return c; return vec3(c.b)+A*mix(h1,h2,clamp((c.g-c.b)/(A+.001)*1.7-.55,0.,1.)); }
@@ -108,7 +108,7 @@ const COMMON = `
   float burnAt(vec2 q){ return clamp(.03+.34*(1.-q.x/960.)+.62*(1.-q.y/1280.)+(fbm(q/70.)-.5)*.42,0.,1.); }`;
 const back = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: U, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v=position.xy; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: COMMON + `
   varying vec2 v; uniform vec3 fa1,fa2,fb1,fb2; uniform sampler2D one,two,oneM,twoM,name,moon;
-  vec4 body1(vec2 q){ vec2 u=(q-ONE.xy)/ONE.zw, e=step(abs(u-.5),vec2(.5)); return textureLod(oneM,vec2(u.x,clamp(u.y,.002,.996)*.5+.5),0.)*e.x*e.y; } uniform float lit,rise; uniform vec4 rows;
+  vec4 body1(vec2 q){ vec2 u=(q-ONE.xy)/ONE.zw, e=step(abs(u-.5),vec2(.5)); return textureLod(oneM,vec2(u.x,clamp(u.y,.002,.996)*.5+.5),0.)*e.x*e.y; } uniform float lit,rise,melt; uniform vec4 rows;
   // the name sits between the sky and the person; each line slides through its own slot
   vec2 word(vec2 s,float i){ float top=i<.5?rows.x:rows.y, h=rows.z; if(h<0.||s.y<top||s.y>top+h) return vec2(0.);
     float in1=1.-pow(1.-clamp(born*2.1-.75-i*.14,0.,1.),4.), out1=ease(prog*3.4-i*.25); float y=s.y-(1.-in1)*h+out1*h; if(y<top||y>top+h) return vec2(0.);
@@ -132,10 +132,12 @@ const back = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
     float cell=mix(3.,15.,band)*span/900.; vec2 id=floor(p/cell); float rnd=hash(id);
     vec2 shove=vec2((rnd-.5)*70.+(ns(vec2(p.y/9.,1.))-.5)*90.,(hash(id+9.)-.5)*22.)*band*band;
     vec2 pa=mix(p,(id+.5)*cell,smoothstep(.12,.6,band))+shove; float dotr=length(fract(p/cell)-.5);
-    vec4 A=k<.999?shot(one,oneM,ONE,pa,lp,lamp.z):vec4(0.), B=k>.001?shot(two,twoM,TWO,toTwo(pa),toTwo(lp),lamp.z):vec4(0.);
+    // on the light page the jumper carries on below the end of the photo
+    vec2 pj=pa; float past=1.; if(pap.y>.5){ float low=ONE.y+ONE.w*.89; pj.y=min(pa.y,low+8.); past=smoothstep(low+300.,low+215.,pa.y); }
+    vec4 A=k<.999?shot(one,oneM,ONE,pj,lp,lamp.z)*past:vec4(0.); if(pap.y>.5&&k<.999) A.rgb=mix(A.rgb,vec3(.030,.019,.015)*A.a,smoothstep(-34.,2.,pa.y-ONE.y-ONE.w*.89)*step(.63,dark)); vec4 B=k>.001?shot(two,twoM,TWO,toTwo(pa),toTwo(lp),lamp.z):vec4(0.);
     vec4 c=mix(A,B,step(rnd*.86+.07,k)*step(.12,band)+k*step(band,.12));
     vec4 parts=k<.999?body1(pa+mouse*vec2(5.,3.)*.5)*(1.-k):vec4(0.); float skin=parts.b*(1.-smoothstep(.05,.4,band)); // skin keeps its own colour
-    float grain=smoothstep(.12,.55,band), lum=dot(c.rgb,vec3(.4,.4,.2));
+    float tk=turned(s), pp=mix(pap.x,pap.y,tk); float grain=smoothstep(.12,.55,band), lum=dot(c.rgb,vec3(.4,.4,.2));
     c.rgb=mix(c.rgb,c.rgb*(1.3+band*1.2)*smoothstep(.16+.42*sqrt(lum),.02+.3*sqrt(lum),dotr)*1.5,grain);
     c.rgb+=vec3(1.,.40,.07)*pow(band,3.)*(lum*2.6+c.a*.09+.012);
     // opening: the edge light comes on first, then the key light
@@ -150,17 +152,17 @@ const back = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
     vec2 g1=(s-vec2(anchor.x+mix(-.34,.2,turn),.42))/vec2(1.05,.62), g2=(s-vec2(asp*.5+.08,-.05))/vec2(.42,.75); float haze=.72+.56*fbm(s*2.2+vec2(time*.05,-time*.03));
     vec3 bg=vec3(.027,.019,.015)+vec3(.60,.165,.018)*(exp(-dot(g1,g1)*3.4)*.42+exp(-dot(g2,g2)*3.2)*.27)*haze*(.25+.75*e1);
     // drifting smoke, thickest beside the person; solid things cover it
-    float tk=turned(s), much=mix(ha.y,hb.y,tk), clear=1.; vec3 smoke=vec3(0.); if(much>.01){ vec2 fp=s*1.15+vec2(time*.016,-time*.011); float n1=mist(fp*1.7+40.), n2=mist(fp*2.3+n1*1.1+20.+vec2(-time*.021,time*.014));
+    float much=mix(ha.y,hb.y,tk), clear=1.; vec3 smoke=vec3(0.); if(much>.01){ vec2 fp=s*1.15+vec2(time*.016,-time*.011); float n1=mist(fp*1.7+40.), n2=mist(fp*2.3+n1*1.1+20.+vec2(-time*.021,time*.014));
       vec2 fc=(s-vec2(anchor.x-.44,-.10))/vec2(.60,.62), fd=(s-vec2(anchor.x+.62,.28))/vec2(.45,.55); float place=exp(-dot(fc,fc))+.42*exp(-dot(fd,fd))+.17;
       smoke=mix(mix(fa1,fa2,smoothstep(.38,.66,n1)),mix(fb1,fb2,smoothstep(.38,.66,n1)),tk)*smoothstep(.22,.82,n2)*place*much*(.3+.7*e1)*(1.-.45*lit)*(1.-.35*smoothstep(1.,2.,prog)); }
-    c.rgb*=mix(1.,smoothstep(.56,.02,s.y),dark*.86);
+    c.rgb*=mix(1.,smoothstep(.56,.02,s.y),dark*.86*(1.-pp*(1.-clamp((dark-.62)/.4,0.,1.)*(1.-melt)))); float disc=0., table=0., mA=0.; vec3 mC=vec3(0.);
     // a dark planet rises behind the opening scene; its lit edge explains the orange light
     float show=(1.-smoothstep(.05,.8,turn))*step(burn,0.); if(show>0.){ vec2 o=(s-vec2(anchor.x-.02,.19)+mouse*.008)/(1.+turn*.5); float R=.56, d=length(o)-R, side=clamp(dot(normalize(o),normalize(vec2(-.50,-.86)))*.5+.5,0.,1.);
-      bg=mix(bg,bg*.32+vec3(.10,.028,.004)*pow(clamp(1.+d/.3,0.,1.),2.)*side,(1.-smoothstep(-.0015,.0015,d))*show*e1); clear*=1.-.55*(1.-smoothstep(-.0015,.0015,d))*show;
+      bg=mix(bg,bg*.32+vec3(.10,.028,.004)*pow(clamp(1.+d/.3,0.,1.),2.)*side,(1.-smoothstep(-.0015,.0015,d))*show*e1); disc=(1.-smoothstep(-.0015,.0015,d))*show*e1; clear*=1.-.55*(1.-smoothstep(-.0015,.0015,d))*show;
       float glow=exp(-abs(d)*230.)*1.1+exp(-max(d,0.)*15.)*.34*step(0.,d)+exp(min(d,0.)*34.)*.2*step(d,0.); bg+=vec3(1.,.42,.09)*glow*pow(side,3.2)*show*e1; }
     bg*=1.-.62*lit;
     float dawn=ease((prog-3.35)/.65); if(dawn>0.){ float d=length(s-vec2(0.,1.57))-1.35, mid=exp(-s.x*s.x*2.6);
-      bg=mix(bg,bg*.4+vec3(.05,.013,.002)*mid,(1.-smoothstep(-.002,.002,d))*dawn); clear*=1.-(1.-smoothstep(-.002,.002,d))*dawn; bg+=vec3(1.,.43,.1)*(exp(-abs(d)*210.)*.95+exp(-max(d,0.)*9.)*.33*step(0.,d))*(.22+.78*mid)*dawn*(1.+rise*.55);
+      bg=mix(bg,bg*.4+vec3(.05,.013,.002)*mid,(1.-smoothstep(-.002,.002,d))*dawn); table=(1.-smoothstep(-.002,.002,d))*dawn; clear*=1.-(1.-smoothstep(-.002,.002,d))*dawn; bg+=vec3(1.,.43,.1)*(exp(-abs(d)*210.)*.95+exp(-max(d,0.)*9.)*.33*step(0.,d))*(.22+.78*mid)*dawn*(1.+rise*.55);
       bg+=(vec3(1.,.36,.07)*exp(-max(d,0.)*4.2)*.34+vec3(1.,.72,.42)*exp(-abs(d)*46.)*.42)*exp(-s.x*s.x*mix(9.,3.,rise))*step(-.004,d)*rise*dawn; }
     // education: a cratered moon, with an orbit around it that is lit as far as the score
     if(ecl.w>0.){ vec2 o=s-ecl.xy+mouse*.010; float R=ecl.z*(.86+.14*ease(ecl.w)), l=length(o), d=l-R, on=ease(ecl.w), T=6.28318, out1=max(d,0.), k=l/R;
@@ -173,17 +175,23 @@ const back = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
         // shade runs from deep ember through apricot to warm cream
         vec3 c3=mix(vec3(.040,.014,.009),vec3(.46,.155,.055),smoothstep(.0,.30,w)); c3=mix(c3,vec3(.86,.60,.42),smoothstep(.20,.56,w)); c3=mix(c3,vec3(1.,.93,.84),smoothstep(.46,.95,w)); c3*=mix(vec3(.90,.60,.42),vec3(1.),smoothstep(.45,.95,g.b))*(.35+.65*g.b);
         float fr=pow(1.-q.z,3.); c3+=vec3(1.,.42,.10)*fr*max(q.x*.85-q.y*.5,0.)*.95+vec3(1.,.86,.70)*fr*max(-q.x*.6+q.y*.6,0.)*.16;
-        bg=mix(bg,c3,on*smoothstep(.0016,-.0016,d)); clear*=1.-on*smoothstep(.0016,-.0016,d); }
+        mC=c3; mA=on*smoothstep(.0016,-.0016,d); bg=mix(bg,c3,mA); clear*=1.-on*smoothstep(.0016,-.0016,d); }
       // the orbit
       float Q=ecl.z*1.24, ed=abs(l-Q), a=fract(atan(o.x,-o.y)/T+1.), lit=step(arc.x,a)*step(a,arc.y);
       bg+=on*(vec3(1.,.80,.55)*smoothstep(.0021,.0006,ed)*(.13+.87*lit)+vec3(1.,.45,.12)*exp(-ed*210.)*.30*lit);
       vec2 tip=o-Q*vec2(sin(arc.y*T),-cos(arc.y*T)); float b=length(tip), rb=.0125; vec3 bn=vec3(tip/rb,sqrt(max(1.-b*b/(rb*rb),0.)));
       bg+=on*vec3(1.,.5,.16)*exp(-b*48.)*.4; bg=mix(bg,vec3(.16,.06,.02)+vec3(1.,.62,.28)*pow(clamp(dot(bn,normalize(vec3(-.6,-.45,.6))),0.,1.),.8)*1.1,on*smoothstep(rb+.0008,rb-.0008,b)); }
-    bg=grade(bg,s)+smoke*clear;
+    vec3 lineC=bg; bg=grade(bg,s)+smoke*clear;
+    // the light look: a cream page with window light on it, where every glow turns into a clay tint
+    if(pp>0.){ float g=max(dot(lineC-vec3(.027,.019,.015),vec3(.6,.3,.1)),0.)*(1.-mA);
+      vec3 pg=mix(vec3(.962,.930,.886),vec3(.925,.866,.798),smoothstep(-.45,.5,s.y)); float q=s.x*.80+s.y*.60+(mist(s*1.3+time*.012)-.5)*.05;
+      float ray=smoothstep(.13,.07,abs(q+.40))+smoothstep(.055,.02,abs(q+.20))*.8+smoothstep(.17,.09,abs(q-.46))*.55; pg+=vec3(.026,.030,.034)*ray*smoothstep(.55,-.4,s.y)*(1.-.8*max(disc,table)); pg-=vec3(.020,.030,.038)*smoothstep(.38,.72,mist(s*1.6+vec2(time*.013,-time*.009)+30.));
+      pg=mix(pg,mix(vec3(.914,.796,.702),vec3(.878,.722,.612),smoothstep(-.35,.45,s.y)),disc); pg=mix(pg,mix(vec3(.886,.800,.702),vec3(.835,.722,.604),smoothstep(.2,.5,s.y)),table);
+      pg*=exp(-min(g,1.1)*vec3(.24,.78,1.04)); pg=mix(pg,vec3(.47,.31,.245)+grade(mC,s)*vec3(.52,.62,.66),mA); bg=mix(bg,pg,pp); }
     if(turn<.6){ vec2 w=word(s,0.)+word(s,1.); float shade=1.-.13*(body1(p+vec2(5.,0.)).r+body1(p+vec2(10.,3.)).r+body1(p+vec2(16.,5.)).r+body1(p+vec2(23.,7.)).r); skin*=1.-w.g*.95;
-      bg=mix(bg,vec3(.985,.953,.918)*shade,w.r); c.rgb=mix(c.rgb,vec3(1.,.50,.13),w.g*smoothstep(.35,.8,a)*.95); }
+      bg=mix(bg,mix(vec3(.985,.953,.918)*shade,vec3(.200,.130,.098),pp),w.r); c.rgb=mix(c.rgb,mix(vec3(1.,.50,.13),vec3(1.,.62,.42),pp),w.g*smoothstep(.35,.8,a)*.95); }
     c.rgb=mix(grade(c.rgb,s),c.rgb,skin);
-    vec3 col=bg*(1.-a*.985)+c.rgb; if(sweep<9.) col+=hb.x*b1*exp(-abs(length(s-seed)-sweep+.2)*13.)*.10+(1.-hb.x)*vec3(1.,.4,.07)*exp(-abs(length(s-seed)-sweep+.2)*13.)*.10; col+=(hash(gl_FragCoord.xy+fract(time)*61.)-.5)*.013;
+    vec3 col=bg*(1.-a*.985)+c.rgb; if(pp>0.){ float hold=1.-melt*clamp((dark-.62)/.4,0.,1.)*smoothstep(-.02,.17,s.y), ma=smoothstep(.42,.95,a), ap=ma*hold; vec3 steps=c.rgb*(1.-smoothstep(0.,.5,a))*hold; col=mix(col,bg*exp(-steps*vec3(1.5,2.2,2.6))*(1.-ap)+(c.rgb*ma+vec3(.045,.028,.020)*ma)*hold,pp); } if(sweep<9.) col+=hb.x*b1*exp(-abs(length(s-seed)-sweep+.2)*13.)*.10+(1.-hb.x)*vec3(1.,.4,.07)*exp(-abs(length(s-seed)-sweep+.2)*13.)*.10; col+=(hash(gl_FragCoord.xy+fract(time)*61.)-.5)*.013;
     gl_FragColor=vec4(col,1.);
   }` }));
 back.frustumCulled = false; back.renderOrder = 0;
@@ -238,7 +246,7 @@ const sparks = new THREE.Points(geo, new THREE.ShaderMaterial({ uniforms: U, tra
     vec3 rimC=mix(vec3(1.,.42,.08),vec3(1.,.80,.52),rand.y*rand.x)*edge*(.30+.35*sin(time*(1.+rand.y*2.)+rand.x*50.)*rand.y);
     col=mix(col,mix(rimC,pc*vis*(ring?0.:1.5),ease(far*1.6)),smoothstep(.35,.95,o)); col*=1.+near*1.6; col+=vec3(1.,.45,.12)*near*.12*(1.-ecl.w*(1.-o));
     al=mix(.95,.62,smoothstep(.5,1.,g))*smoothstep(0.,.05,go); al=mix(al,.95,o);
-    gl_PointSize=px*(mix(1.5+rand.z*rand.z*2.6,2.15,g)+ao*.6+far*1.1-o*(1.-far)*.5)*4.15/-V.z*${small ? '1.25' : '1.0'}; col=grade(col,gl_Position.xy/gl_Position.w*vec2(asp,-1.)*.5);
+    gl_PointSize=px*(mix(1.5+rand.z*rand.z*2.6,2.15,g)+ao*.6+far*1.1-o*(1.-far)*.5)*4.15/-V.z*${small ? '1.25' : '1.0'}; col=grade(col,gl_Position.xy/gl_Position.w*vec2(asp,-1.)*.5); if(pap.y>.5) col=vec3(.24,.60,.72)*min(max(col.r,max(col.g,col.b)),1.)*.58;
   }`, fragmentShader: 'varying vec3 col; varying float al; void main(){ vec2 q=gl_PointCoord*2.-1.; float r=dot(q,q); if(r>1.) discard; gl_FragColor=vec4(col,al*(1.-r*r)); }' }));
 sparks.frustumCulled = false; sparks.renderOrder = 1;
 
@@ -269,7 +277,7 @@ const stars = new THREE.Points(sg, new THREE.ShaderMaterial({ uniforms: U, trans
     vec2 s=position.xy*vec2(asp,1.)*1.05/d+vec2(-mouse.x,-mouse.y)*.016/d;
     float big=step(.955,rand.x), glint=.78+.22*sin(time*(.5+rand.y*1.1)+rand.z*40.);
     float a=smoothstep(0.,.12,z)*smoothstep(1.,.72,z)*glint*mix(.34+.62*rand.x*rand.x,1.,big)*open(s)*ease(born*1.6-.5);
-    col=mix(vec3(1.,.93,.85),vec3(1.,.62,.30),step(.8,rand.y))*a*mix(ha.z,hb.z,turned(s)); col=grade(col,s);
+    col=mix(vec3(1.,.93,.85),vec3(1.,.62,.30),step(.8,rand.y))*a*mix(ha.z,hb.z,turned(s)); col=grade(col,s); if(pap.y>.5) col=vec3(.22,.50,.60)*max(col.r,col.b)*.6;
     gl_PointSize=px*mix(1.6+rand.x*1.1,3.7,big)*mix(1.25,.85,z); gl_Position=vec4(s.x*2./asp,-s.y*2.,0.,1.);
   }`, fragmentShader: 'varying vec3 col; void main(){ vec2 q=gl_PointCoord*2.-1.; float r=dot(q,q); if(r>1.) discard; gl_FragColor=vec4(col*(1.-r*r*.8),1.); }' }));
 stars.frustumCulled = false; stars.renderOrder = 0.2;
@@ -289,10 +297,12 @@ const belt = new THREE.Mesh(rg, new THREE.ShaderMaterial({ uniforms: U, transpar
   }`, fragmentShader: BEHIND + `
   varying vec3 n; varying vec2 at; varying float far;
   void main(){ vec3 m=normalize(n); float key=pow(max(dot(m,normalize(vec3(.8,.42,.3))),0.),1.3), fill=max(dot(m,normalize(vec3(-.6,.5,.6))),0.);
-    vec3 c=vec3(.032,.024,.02)+vec3(.95,.42,.13)*key*.62+vec3(.5,.45,.41)*fill*.13; c=grade(c,at); gl_FragColor=vec4(c*(.55+.45*far),open(at)*ease(born*1.6-.5)*(.6+.35*far)); }` }));
+    vec3 c=vec3(.032,.024,.02)+vec3(.95,.42,.13)*key*.62+vec3(.5,.45,.41)*fill*.13; c=mix(grade(c,at),vec3(.72,.57,.47)+vec3(.20,.21,.20)*key+vec3(.07)*fill,mix(pap.x,pap.y,turned(at))); gl_FragColor=vec4(c*(.55+.45*far),open(at)*ease(born*1.6-.5)*(.6+.35*far)*(1.-.45*mix(pap.x,pap.y,turned(at)))); }` }));
 belt.frustumCulled = false; belt.renderOrder = 0.3;
 
 const world = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 30); cam.position.z = 4.15; world.add(back, stars, belt, sparks);
+// on a light page the sparks and stars darken what is behind them, like ink, instead of glowing
+function ink() { const on = U.pap.value.y > 0.5; for (const o of [sparks, stars]) Object.assign(o.material, on ? { blending: THREE.CustomBlending, blendEquation: THREE.ReverseSubtractEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendEquationAlpha: THREE.AddEquation, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } : { blending: THREE.AdditiveBlending }); } ink();
 gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; // set before anything is prepared, so nothing has to be prepared twice
 /* The moon's surface was worked out ahead of time and saved as three stacked grey pictures: slopes east and north, and brightness.
    Here they are unpacked into one map (r, g, b). Slopes are stored as square roots, which keeps gentle ground smooth. */
@@ -315,7 +325,7 @@ document.querySelectorAll('.enter').forEach((a) => { a.addEventListener('pointer
 addEventListener('pageshow', (e) => { if (e.persisted) { document.body.classList.remove('going'); if (door) door.state.go = 0; } });
 let held = null, dpr = Math.min(devicePixelRatio, 1.75), shots, narrow = false; const SHARP = Math.min(dpr, 1);
 /* Lowers sharpness a step only after two slow seconds in a row, so one busy moment never blurs the page. */
-let qf = 0, qt = 0, slowFor = 0; function quality(raw) { if (raw > 0.1) { qf = qt = 0; return; } qf++; qt += raw; if (qt < 1) return; slowFor = qf / qt < 50 ? slowFor + 1 : 0; qf = qt = 0; if (slowFor > 1 && dpr > SHARP) { slowFor = 0; dpr = Math.max(SHARP, dpr * 0.85); resize(); } }
+let qf = 0, qt = 0, slowFor = 0; function quality(raw) { if (raw > 0.1) { qf = qt = 0; return; } qf++; qt += raw; if (qt < 1) return; slowFor = qf / qt < 50 ? slowFor + 1 : 0; qf = qt = 0; if (slowFor > 1 && dpr > SHARP) { slowFor = 0; dpr = Math.max(SHARP, dpr * 0.85); resize(); if (goal0) shots[0] = [...goal0]; } }
 function resize() {
   const a = innerWidth / innerHeight, wide = a > 1.1; cam.aspect = a; cam.updateProjectionMatrix(); gl.setPixelRatio(dpr); gl.setSize(innerWidth, innerHeight, false); U.asp.value = a; U.px.value = (dpr * innerHeight) / 810;
   narrow = !wide; placeDoor(); balls?.layout(a); document.documentElement.style.setProperty('--edu', innerWidth * 0.71 - innerHeight * 0.355 - Math.min(64, Math.max(19, innerWidth * 0.04)) - 26 + 'px'); // room left of the moon's orbit
@@ -335,8 +345,9 @@ function setName() {
   const size = narrow ? Math.min(((W - gut * 2) / wide) * 100, W * 0.17, H * 0.12) : Math.min(((edge - H * 0.045 - gut) / wide) * 100, H * (H < 720 ? 0.148 : 0.175)); root.setProperty('--name', size + 'px');
   if (narrow) { // tall windows: the whole face stays above the name, and wider ones move the person right
     const top = h1.getBoundingClientRect().top / H, w = W / H, h = Math.max(730, 420 / w, 275 / Math.max(0.2, top - 0.135)); shots[0] = [490, 76 + h * 0.335, h, THREE.MathUtils.clamp((w - 0.5) * 0.42, 0, 0.17), 0]; }
+  frame(true);
   if (!narrow) root.setProperty('--col', Math.max(330, W / 2 + (ax + (222 - fx) / sp) * H - gut - 12) + 'px'); else root.removeProperty('--col');
-  const on = layered && !narrow; document.body.classList.toggle('layered', on); if (!on) { U.rows.value.z = -9; return; }
+  const on = layered && !narrow; document.body.classList.toggle('layered', on); tone(); if (!on) { U.rows.value.z = -9; return; }
   const k = Math.min(2, Math.max(1, dpr)), c = pen.canvas; c.width = W * k; c.height = H * k; pen.scale(k, k);
   pen.font = `800 ${size}px "Archivo Variable"`; pen.fontStretch = 'expanded'; pen.letterSpacing = -0.045 * size + 'px'; pen.lineJoin = 'round'; pen.lineWidth = Math.max(2.4, size * 0.026);
   const f = pen.measureText('H'), box = h1.getBoundingClientRect(), base = (size - f.fontBoundingBoxAscent - f.fontBoundingBoxDescent) / 2 + f.fontBoundingBoxAscent;
@@ -345,6 +356,26 @@ function setName() {
   pen.strokeStyle = '#0f0'; put('strokeText'); pen.globalCompositeOperation = 'destination-out'; put('fillText'); pen.globalCompositeOperation = 'source-over'; pen.fillStyle = '#f00'; put('fillText');
   nameTex?.dispose(); nameTex = new THREE.CanvasTexture(c); nameTex.flipY = false; nameTex.generateMipmaps = false; nameTex.minFilter = THREE.LinearFilter; U.name.value = nameTex;
   U.rows.value.set(box.top / H - 0.5, (box.top + size) / H - 0.5, size / H, 0);
+}
+/* On tall screens the words cross the black jumper. On the light page each letter is therefore cream
+   where it covers the person and coffee brown where it covers the page. */
+/* On the light page nothing hides the end of the photo, so on wide screens it sits lower: the real sleeve reaches the bottom. */
+let usual = null, goal0 = null;
+function frame(now) {
+  if (now) usual = [...shots[0]]; goal0 = [...usual];
+  if (THEMES[theme()].paper && !narrow) goal0[1] = 628 - usual[2] / 2;
+  if (now) shots[0] = [...goal0];
+}
+let figure = null, toned = '';
+function tone() {
+  const on = narrow && !!THEMES[theme()].paper; document.body.classList.toggle('toned', on); if (!on) return;
+  const W = innerWidth, H = innerHeight, [fx, fy, sp, ax] = goal0, k = H / sp, S = 0.5; // one photo unit in pixels
+  if (!figure) { const c = document.createElement('canvas'), i = oneM.image; c.width = i.width; c.height = i.height / 2; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, -c.height); const d = x.getImageData(0, 0, c.width, c.height); for (let q = 0; q < d.data.length; q += 4) { d.data[q + 3] = d.data[q]; d.data[q] = 255; d.data[q + 1] = 245; d.data[q + 2] = 232; } x.putImageData(d, 0, 0); figure = { c, d: d.data }; }
+  const X = W / 2 + ax * H + (221 - fx) * k, Y = H / 2 + (41 - fy) * k, w = 530 * k, h = 662 * k, box = h1.parentElement.getBoundingClientRect(), key = [W, H, X, Y, k].join();
+  if (key !== toned) { toned = key; const c = document.createElement('canvas'); c.width = W * S; c.height = H * S; const x = c.getContext('2d'); x.fillStyle = '#33231b'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(figure.c, X * S, Y * S, w * S, h * S); x.drawImage(figure.c, 0, figure.c.height * 0.89, figure.c.width, 1, X * S, (Y + h * 0.89) * S, w * S, 300 * k * S); h1.style.setProperty('--both', `url(${c.toDataURL()})`); h1.style.setProperty('--full', `${W}px ${H}px`); }
+  h1.querySelectorAll('i').forEach((i) => { i.style.backgroundPosition = `${-(box.left + i.offsetLeft)}px ${-(box.top + i.offsetTop)}px`; });
+  const role = document.querySelector('.role'), r = role.getBoundingClientRect(), row = Math.min(Math.floor(figure.c.height * 0.89), Math.max(0, Math.round((r.top + r.height / 2 - Y) / h * figure.c.height))); let q = 0; while (q < figure.c.width && figure.d[(row * figure.c.width + q) * 4 + 3] < 128) q++;
+  role.style.setProperty('--cut', X + (q / figure.c.width) * w - r.left + 'px');
 }
 addEventListener('resize', setName); await document.fonts.load('800 100px "Archivo Variable"').catch(() => {}); resize(); setName();
 
@@ -364,6 +395,7 @@ gl.setAnimationLoop(() => {
   if (held !== null) p = held; else if (reduced) p = goal; else glide(goal, dt);
   const snap = Math.round(p); U.prog.value = Math.abs(p - snap) < 0.004 ? snap : p; U.time.value = t; if (U.sweep.value < 9) { U.sweep.value += dt * (0.5 + U.sweep.value * 1.5); if (U.sweep.value > U.asp.value + 1.7) U.sweep.value = 99; } U.born.value = Math.min(1, U.born.value + dt / 2.8);
   if (!reduced) U.fly.value += dt * (0.006 + Math.min(Math.abs(v), 1) * 0.05); // stars pass a touch faster while a scene changes
+  for (let i = 0; i < 4; i++) shots[0][i] = damp(shots[0][i], goal0[i], 3, dt); // a new look may frame the photo differently
   const s = secs[now]; U.calm.value = damp(U.calm.value, s.id === 'stack' ? 1.5 : s.id === 'skills' ? 1.25 : s.classList.contains('flow') ? 1 : 0, 3, dt); moonrise(s.id === 'education', dt); drift = damp(drift, reduced ? 0 : jump < 0 ? (scrollY - tops[now]) / tall[now] : 0, 5, dt); // the picture answers every bit of scroll
   U.focus.value.set(at(0, p), at(1, p) + drift * 26); U.span.value = at(2, p) * (1 - drift * 0.07) * (1 + (1 - THREE.MathUtils.smootherstep(U.born.value, 0, 1)) * 0.12); U.anchor.value.set(at(3, p), at(4, p)); U.dark.value = Math.max(0, 1 - p * 1.6) * (narrow ? 1.08 : 0.62);
   const l = U.lamp.value; l.x = damp(l.x, m.x, 8, dt); l.y = damp(l.y, m.y, 8, dt); l.z = damp(l.z, m.on ? 1 : 0, 4, dt);
@@ -372,4 +404,4 @@ gl.setAnimationLoop(() => {
   const inDoor = door?.update(dt, t, s.id === 'world' && p > 2.2, THREE.MathUtils.clamp(drift * 1.6, 0, 1), U.mouse.value); const near = s.id === 'skills' || s.id === 'stack', roll = balls?.update(dt, near && p > 1.45 ? (s.id === 'stack' ? 1 : 0) : null, now > secs.findIndex((x) => x.id === 'stack') ? 1 : -1); U.lit.value = Math.max(door ? door.state.show : 0, balls ? balls.state.stack * (roll ? 1 : 0) : 0);
   sparks.visible = p > 1.001 || ready < 4; back.visible = true; gl.render(world, cam); if (roll) balls.draw(); if (inDoor) door.draw();
 });
-if (import.meta.env.DEV) window.__hold = (x) => { held = x; }; // lets tests freeze one moment
+if (import.meta.env.DEV) { window.__hold = (x) => { held = x; }; window.__U = U; } // lets tests freeze one moment

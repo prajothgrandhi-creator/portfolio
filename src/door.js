@@ -45,11 +45,12 @@ export function createDoor(gl, small) {
   }
 
   /* light spilling over the floor, wider as the door opens */
-  const F = { show: P.show, gap: { value: 0 }, ang: { value: 0 }, pool: { value: new THREE.Color(1, 0.5, 0.2) } };
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(9, 5), new THREE.ShaderMaterial({ uniforms: F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 v; void main(){ v=vec2(position.x,2.5-position.y-1.); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 v; uniform float show,gap,ang; uniform vec3 pool;
+  const F = { show: P.show, gap: { value: 0 }, ang: { value: 0 }, paper: { value: 0 }, pool: { value: new THREE.Color(1, 0.5, 0.2) } };
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(9, 5), new THREE.ShaderMaterial({ uniforms: F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 v; void main(){ v=vec2(position.x,2.5-position.y-1.); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 v; uniform float show,gap,ang,paper; uniform vec3 pool;
     void main(){ float z=max(v.y,0.), soft=.02+z*.17, l=-${W / 2}-z*.42, r=mix(-${W / 2},${W / 2},gap)+z*mix(-.42,.42,gap);
       float beam=smoothstep(l-soft,l+soft,v.x)*(1.-smoothstep(r-soft,r+soft,v.x))*smoothstep(0.,.05,v.y)*exp(-z*.95)*smoothstep(0.,.12,gap);
       float pl=exp(-dot(v*vec2(.95,1.3),v*vec2(.95,1.3)))*.10*(.3+gap)*smoothstep(-.95,.1,v.y);
+      if(paper>.5){ float sh=exp(-dot(v*vec2(1.5,3.2),v*vec2(1.5,3.2)))*.13+exp(-dot(v*vec2(1.9,9.),v*vec2(1.9,9.)))*.16; gl_FragColor=vec4(vec3(.62,.85,1.)*sh*show,1.); return; } // a soft shadow on the cream floor
       vec3 c=mix(vec3(1.,.72,.42),vec3(.62,.86,.76),smoothstep(.1,1.3,z)); gl_FragColor=vec4((c*beam*.62+pool*pl)*show,1.);
       #include <colorspace_fragment>
     }` })); floor.rotation.x = -Math.PI / 2; floor.position.set(0, -0.056, 1.5); all.add(floor);
@@ -67,14 +68,14 @@ export function createDoor(gl, small) {
   spill.position.set(-0.12, 0.55, 0.3); air.position.set(-2.2, 2.4, 3); back.position.set(0.2, 0.8, -1.5); all.add(spill, back, back.target); scene.add(air, fill);
 
   const cam = new THREE.PerspectiveCamera(30, 1, 0.02, 30), s = { show: 0, open: 0, hover: 0, go: 0, wait: 0, drive: 0.12 };
-  const box = { x: 0, y: 0, k: 1 };
+  const box = { x: 0, y: 0, k: 1 }; let paper = false;
   return {
     box, state: s, scene, inside, cam, eye,
     layout(asp) { // same numbers place the ring of sparks and the clickable area
       const wide = asp > 1.1, hh = 1.112; cam.aspect = asp; cam.updateProjectionMatrix();
       box.k = wide ? 1.13 : Math.min(0.86, asp * 1.45); box.x = wide ? asp * hh * 0.4 : -0.07 * box.k; box.y = wide ? -0.7 : -0.97; all.position.set(box.x, box.y, 0); all.scale.setScalar(box.k); return box;
     },
-    setTheme(T) { paint.color.set(T.leaf); deep.color.set(T.leafDeep); paint.emissive.set(T.glow); deep.emissive.set(T.glow); air.color.set(T.air); fill.color.set(T.fill); F.pool.value.set(T.glow); },
+    setTheme(T) { paint.color.set(T.leaf); deep.color.set(T.leafDeep); paint.emissive.set(T.glow); deep.emissive.set(T.glow); air.color.set(T.air); fill.color.set(T.fill); F.pool.value.set(T.glow); paper = !!T.paper; F.paper.value = +paper; frame.material.color.set(T.frame ?? 0xe9c9a8); step.material.color.set(T.frame ?? 0xe9c9a8); Object.assign(floor.material, { blending: paper ? THREE.CustomBlending : THREE.AdditiveBlending, blendEquation: paper ? THREE.ReverseSubtractEquation : THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquationAlpha: THREE.AddEquation, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); },
     /** on: is this the scene; more: 0..1 how far it has been scrolled; m: mouse */
     update(dt, t, on, more, m) {
       s.wait = on ? s.wait + dt : 0; const here = on && s.wait > (reduced ? 0 : 0.75);
@@ -85,6 +86,8 @@ export function createDoor(gl, small) {
       spill.intensity = s.show * (0.05 + gap * 1.15); back.intensity = s.show * gap * 0.9; air.intensity = s.show * 0.85; fill.intensity = s.show * 0.42;
       plants.forEach((p, i) => { const g = smootherstep((gap - p.d * 0.6) / 0.45, 0, 1) * p.s; dummy.position.set(p.x, -0.055, p.z); dummy.rotation.set(0, 0, p.r + Math.sin(t * 1.3 + p.x * 9) * 0.06); dummy.scale.setScalar(Math.max(g, 1e-4)); dummy.updateMatrix(); grass.setMatrixAt(i, dummy.matrix); if (!p.bloom) dummy.scale.setScalar(1e-4), dummy.updateMatrix(); blooms.setMatrixAt(i, dummy.matrix); }); grass.instanceMatrix.needsUpdate = blooms.instanceMatrix.needsUpdate = true;
       fly.forEach((f, i) => { const k = (f.a + t * f.v) % 1; dummy.position.set(f.w * (0.2 + k * 0.7) - k * 0.25, f.y + Math.sin(k * 7 + i) * 0.07 + k * 0.12, k * 1.5 - 0.08); dummy.rotation.set(t * 1.4 + i, t + i * 2, i); dummy.scale.setScalar(Math.max(1e-4, gap * s.show * Math.sin(Math.min(1, k * 1.02) * Math.PI) * 1.1)); dummy.updateMatrix(); petals.setMatrixAt(i, dummy.matrix); }); petals.instanceMatrix.needsUpdate = true;
+      if (paper) { spill.intensity = gap * 0.5; air.intensity = 2.1; fill.intensity = 1.5; P.show.value = 1; } // on the bright page it grows out of the floor instead of being lit from the dark
+      all.scale.setScalar(box.k * (paper ? Math.max(1e-3, smootherstep(s.show, 0, 1)) : 1));
       // the van drives on while you watch
       const slow = reduced ? 0 : 0.085; s.drive += slow * dt; planet.group.rotation.z = s.drive; planet.update(reduced ? 0 : t, dt); van.wheels.forEach((w) => (w.rotation.z -= (slow * dt * R) / 0.3)); van.body.position.y = Math.sin(t * 9) * 0.012;
       const e = smootherstep(s.go, 0, 1), px = m.x * 0.5 + (box.x > 0.2 ? -0.35 : 0);

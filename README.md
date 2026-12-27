@@ -8,13 +8,13 @@ My personal portfolio: a single page drawn live with Three.js and custom shaders
 
 ## What's inside
 
-- **Three looks:** Crimson fog, Ember and Deep space. The new colour spreads from the button you press, and the site remembers your choice.
+- **Four looks:** Cream café (the first one you see), Crimson fog, Ember and Deep space. The new colour spreads from the button you press, and the site remembers your choice.
 - **One continuous scene:** drifting fog, light on the portrait, a slowly turning moon for my education, balls you can push around for my tech stack, and a door that opens onto the 3D world.
 - **Works without 3D:** if a browser can't start WebGL, visitors get ready-made pictures of the same scenes, and everything else still works.
 - **Fits every screen:** checked from 320 px phones to 1920 px screens.
 - **Contact form** through Web3Forms.
 
-![The three looks](docs/colours.jpg)
+![The three dark looks](docs/colours.jpg)
 
 ## Built with
 
@@ -34,7 +34,7 @@ npm run dev
 | File | What it does |
 | --- | --- |
 | `index.html`, `src/landing.js`, `src/landing.css` | The portfolio page and its main scene |
-| `src/theme.js` | The three looks |
+| `src/theme.js` | The four looks |
 | `src/balls.js`, `src/door.js`, `src/contact.js` | Tech stack, door and contact section |
 | `src/still.js`, `src/world-still.js` | What visitors see when 3D isn't available |
 | `world.html`, `src/world.js`, `src/planet.js` | The 3D world ([also on its own here](https://github.com/prajothgrandhi-creator/3d-portfolio)) |

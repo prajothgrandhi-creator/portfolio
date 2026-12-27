@@ -73,11 +73,11 @@ export async function createBalls(gl, small) {
   }
 
   /* ---------- the big title stands behind the balls ---------- */
-  const title = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); title.position.z = -3.4; title.renderOrder = -1; scene.add(title); let ratio = 5, tint = '#ff7a1a', look = null;
+  const title = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); title.position.z = -3.4; title.renderOrder = -1; scene.add(title); let ratio = 5, tint = '#ff7a1a', ink = '#fbf3ea', paper = false, look = null;
   function letter(two) {
     const cv = document.createElement('canvas'), c = cv.getContext('2d'), F = 300, set = () => { c.font = `780 ${F}px "Archivo Variable",sans-serif`; if ('fontStretch' in c) c.fontStretch = 'expanded'; if ('letterSpacing' in c) c.letterSpacing = -0.04 * F + 'px'; c.textBaseline = 'alphabetic'; };
     set(); const a = two ? 'My tech' : 'My tech ', wa = c.measureText(a).width, wb = c.measureText('stack').width, w = two ? Math.max(wa, wb) : wa + wb; cv.width = Math.ceil(w + 30); cv.height = F * (two ? 2.05 : 1.12); set();
-    c.fillStyle = '#fbf3ea'; c.fillText(a, two ? (w - wa) / 2 : 6, F * 0.86); c.fillStyle = tint; c.fillText('stack', two ? (w - wb) / 2 : 6 + wa, F * (two ? 1.8 : 0.86));
+    c.fillStyle = ink; c.fillText(a, two ? (w - wa) / 2 : 6, F * 0.86); c.fillStyle = tint; c.fillText('stack', two ? (w - wb) / 2 : 6 + wa, F * (two ? 1.8 : 0.86));
     title.material.map?.dispose(); const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; title.material.map = tx; title.material.needsUpdate = true; ratio = cv.width / cv.height;
   }
 
@@ -110,12 +110,12 @@ export async function createBalls(gl, small) {
       if (reduced) { if (first || self.last !== where) for (let i = 0; i < 700; i++) step(1 / 90); self.last = where; } else { const k = 3; for (let i = 0; i < k; i++) step(dt / k); } first = false;
       list.forEach((b, i) => { b.o.position.copy(b.p); b.o.scale.setScalar(b.r); all.value[i].set(b.p.x, b.p.y, b.p.z, b.r); });
       title.material.opacity = clamp(s.stack * 1.6 - 0.5, 0, 1) * (on ? 1 : clamp(1 - s.away * 2.4, 0, 1)); title.visible = title.material.opacity > 0.002; title.position.x = 0; title.position.z = -3.4 - (1 - s.stack) * 5;
-      const glow = matchMedia('(pointer: fine)').matches ? hold : 0; spark.visible = glow > 0.01; spark.material.uniforms.k.value = glow; spark.position.copy(mouse.p).setZ(0.4); lamp.position.copy(mouse.p).setZ(1.2); lamp.intensity = glow * 14;
+      const glow = matchMedia('(pointer: fine)').matches ? hold : 0; spark.visible = glow > 0.01 && !paper; spark.material.uniforms.k.value = glow; spark.position.copy(mouse.p).setZ(0.4); lamp.position.copy(mouse.p).setZ(1.2); lamp.intensity = glow * 14;
       cam.position.x = damp(cam.position.x, mouse.on && !reduced ? mouse.x * 0.35 : 0, 3, dt); return true;
     },
     /** new lights for a new look; the reflections are rebuilt to match */
     setTheme(T) {
-      if (look === T) return; const first = !look && !T.on; look = T; rim.color.set(T.rim); lamp.color.set(T.lamp); spark.material.uniforms.c.value.set(T.lamp).multiplyScalar(0.8); tint = T.title; letter(!wide);
+      if (look === T) return; const first = !look && !T.on; look = T; rim.color.set(T.rim); lamp.color.set(T.lamp); spark.material.uniforms.c.value.set(T.lamp).multiplyScalar(0.8); tint = T.title; ink = T.ink ?? '#fbf3ea'; paper = !!T.paper; room.background.set(T.room ?? 0x17100c); letter(!wide);
       side.material.color.set(T.panel[0]).multiplyScalar(12); under.material.color.set(T.panel[1]).multiplyScalar(4); if (first) return; /* already made in these colours */ const next = pm.fromScene(room); scene.environment = next.texture; env.dispose(); env = next;
     },
     draw() {
